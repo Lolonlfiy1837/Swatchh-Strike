@@ -90,4 +90,4 @@ Files in `ai-coach/`: `server.py` (OpenVINO + FastAPI), `model.xml` and `model.b
 
 ## Credits
 
-Built by Aman and Arnav with Claude (Anthropic) as a social impact game for cleanliness awareness.
+Built by Aman and Arnav with Claude AI tools as a social impact game for cleanliness awareness.
