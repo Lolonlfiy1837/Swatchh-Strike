@@ -38,7 +38,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
 
 /* ----- HUD ----- */
 #hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 2px 0 rgba(0,0,0,.6)}
-#minimap{position:absolute;top:10px;left:10px;width:clamp(140px,18vw,256px);aspect-ratio:580/420;border:2px solid rgba(120,190,255,.6);border-radius:6px;background:var(--ink)}
+#minimap{position:absolute;top:10px;left:10px;width:clamp(140px,18vw,256px);aspect-ratio:660/500;border:2px solid rgba(120,190,255,.6);border-radius:6px;background:var(--ink)}
 #top{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;width:max-content;max-width:96vw}
 #bar{display:flex;align-items:center;gap:8px}
 .strip{display:flex;gap:4px}
@@ -162,6 +162,10 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
 #leader tr.me{background:rgba(255,255,255,.13)}
 #splash.mild{top:34%} #splash.mild #splashTitle{font-size:clamp(22px,3.2vw,40px)} #splash.mild #splashSub{font-size:13px}
 
+#aicoach{position:absolute;left:10px;top:calc(46px + clamp(140px,18vw,256px) * .758);width:clamp(150px,17vw,230px);padding:6px 9px;border-radius:6px;background:rgba(10,16,28,.82);border-left:3px solid #0071c5;font-size:11px;line-height:1.35;color:#dfe8f5}#aicoach b{display:block;font-size:10px;letter-spacing:.05em;color:#6cc3ff}#aicoach .bar{height:5px;margin:3px 0;background:rgba(255,255,255,.15);border-radius:3px;overflow:hidden}#aicoach .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff9d3d,#3fd0b4);width:50%}#aicoach small{color:#8ea0b8;font-size:10px}
+#where{position:absolute;left:10px;top:calc(14px + clamp(140px,18vw,256px) * .758);padding:1px 10px;border-radius:5px;background:rgba(10,16,28,.82);font-weight:800;font-size:13px;color:var(--marigold)}
+@media (max-width:760px){#where{top:192px}#aicoach{top:222px}}
+
 /* ----- Tapri buy menu ----- */
 #buy{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:66vh;overflow:auto;box-sizing:border-box;padding:12px 16px 14px;background:rgba(23,58,99,.96);border:4px solid var(--marigold);border-radius:12px;text-align:center}
 #buy h3{margin:0;font-family:var(--display);font-weight:400;font-size:26px;color:var(--marigold)}
@@ -233,7 +237,9 @@ th:first-child,td:first-child{text-align:left}
   <div id="effects"><i class="fw"></i><i class="fb"></i><i class="fs"></i></div>
 
   <div id="hud" hidden>
-    <canvas id="minimap" width="580" height="420" aria-label="Map of the mohalla"></canvas>
+    <canvas id="minimap" width="660" height="500" aria-label="Map of the mohalla"></canvas>
+    <div id="where"></div>
+    <div id="aicoach" hidden><b id="aiHead"></b><div id="aiWin"></div><div class="bar"><i id="aiBar"></i></div><div id="aiSite"></div><small id="aiMs"></small></div>
     <div id="top">
       <div id="bar"><div class="strip" id="stripC"></div><div id="timer">3:00</div><div class="strip" id="stripD"></div></div>
       <div id="score"><span class="c">CLEANERS</span><b class="c" id="scoreC">0</b><span>-</span><b class="d" id="scoreD">0</b><span class="d">DIRTIERS</span></div>
@@ -394,7 +400,7 @@ renderer.shadowMap.type = T.PCFSoftShadowMap;
 renderer.autoClear = false;
 
 const scene = new T.Scene();
-scene.fog = new T.Fog(0xf3cfa6, 38, 105);
+scene.fog = new T.Fog(0xf3cfa6, 46, 125);
 const camera = new T.PerspectiveCamera(75, 1, 0.08, 260);
 camera.rotation.order = 'YXZ';
 
@@ -403,7 +409,7 @@ const sun = new T.DirectionalLight(0xfff0cf, 0.62);
 sun.position.set(16, 34, 12);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 30, bottom: -30, near: 4, far: 80 });
+Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 38, bottom: -38, near: 4, far: 95 });
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.03;
 scene.add(hemi, sun);
@@ -599,24 +605,61 @@ function rayWorld(o, d, max) {
 }
 
 /* ---------- Mohalla Chowk ---------- */
-const MAP = { x0: -28, x1: 28, z0: -20, z1: 20 };
-const SITES = { A: { x: 10, z: -15.5, r: 4.2, name: 'Chai Corner' }, B: { x: 9, z: 15.5, r: 4.2, name: 'Market Alley' } };
-const SPAWN = { clean: [[24, -2.5], [24, 2.5]], dirty: [[-24.5, -2.5], [-24.5, 2.5]] };
+const MAP = { x0: -32, x1: 32, z0: -24, z1: 24 };
+const SITES = { A: { x: 10, z: -17, r: 4.2, name: 'Chai Corner' }, B: { x: 9.5, z: 17.5, r: 4.2, name: 'Market Alley' } };
+const SPAWN = { clean: [[29, -2.5], [29, 2.5]], dirty: [[-29, -2.5], [-29, 2.5]] };
 const ZONES = [
-  { name: 'Dirtier Gate', x0: -28, x1: -18, z0: -20, z1: 20 },
-  { name: 'Kirana Gali', x0: -18, x1: -3, z0: -20, z1: -7 },
-  { name: 'Chai Corner', x0: -3, x1: 18, z0: -20, z1: -7 },
-  { name: 'Nalli Mid', x0: -18, x1: 18, z0: -7, z1: 7 },
-  { name: 'Auto Stand', x0: -18, x1: -3, z0: 7, z1: 20 },
-  { name: 'Market Alley', x0: -3, x1: 18, z0: 7, z1: 20 },
-  { name: 'Cleaner Depot', x0: 18, x1: 28, z0: -20, z1: 20 }
+  { name: 'Dirtier Gate', x0: -32, x1: -24, z0: -24, z1: 24 },
+  { name: 'Kirana Gali', x0: -24, x1: 1, z0: -24, z1: -5 },
+  { name: 'Chai Corner', x0: 1, x1: 24, z0: -24, z1: -5 },
+  { name: 'Nalli Mid', x0: -24, x1: 24, z0: -5, z1: 5 },
+  { name: 'Bazaar Gali', x0: -24, x1: 2, z0: 5, z1: 24 },
+  { name: 'Market Alley', x0: 2, x1: 24, z0: 5, z1: 24 },
+  { name: 'Cleaner Depot', x0: 24, x1: 32, z0: -24, z1: 24 }
 ];
 const zoneAt = (x, z) => { const i = ZONES.findIndex(q => x >= q.x0 && x < q.x1 && z >= q.z0 && z < q.z1); return i < 0 ? 3 : i; };
+/* names players can shout to each other; the first match wins */
+const CALLOUTS = [
+  ['Mohalla Gate', -32, -24, -24, 24], ['Cleaner Depot', 24, 32, -24, 24],
+  ['A Terrace', 10, 19, -24, -21], ['A Site', 3, 19, -24, -10], ['A Back Door', 19, 24, -24, -12],
+  ['Short A', -3, 3, -14, -5], ['Jharokha Window', 3, 17, -10, -5], ['Long Doors', -12, -6, -24, -14], ['Long A', -24, 3, -24, -14],
+  ['North Cut', -16, -12, -16, -5], ['South Cut', -17, -13, 5, 12],
+  ['Darwaza', -12, -7, -5, 5], ['Peepal Tree', -4, 4, -5, 5], ['Truck', 8, 19, -5, 5], ['Mid', -24, 24, -5, 5],
+  ['B Balcony', 9, 16, 21, 24], ['B Site', 3, 16, 11, 24], ['B Arch', -3, 3, 15, 22], ['B Window', 3, 17, 5, 11],
+  ['Short B', -6, -2, 5, 12], ['B Back', 16, 24, 13, 24], ['Bazaar', -24, 3, 12, 24]
+];
+const calloutAt = (x, z) => (CALLOUTS.find(c => x >= c[1] && x < c[2] && z >= c[3] && z < c[4]) || ['Mohalla'])[0];
 const BLOCKS = [
   /* x0, x1, z0, z1, wall colour, height */
-  [-20, -12, -11, -4, 0xd9a13b, 8], [-8, 2, -11, -4, 0xc96f4a, 7], [6, 19, -11, -4, 0xe0ac45, 9],
-  [-20, -14, 4, 11, 0xb8613f, 7.5], [-10, -2, 4, 11, 0xd8b56a, 8], [2, 13, 4, 11, 0xcc7a52, 7], [17, 20, 4, 11, 0xe0ac45, 8]
+  [-24, -16, -16, -5, 0xd9a13b, 8], [-12, -3, -14, -5, 0xc96f4a, 7], [1, 8, -11, -5, 0xe0ac45, 8.5], [17, 24, -12, -5, 0xd8b56a, 7],
+  [-11, -7, -24, -19, 0xb8735a, 6.5],
+  [-24, -17, 5, 15, 0xb8613f, 7.5], [-13, -6, 5, 12, 0xd8b56a, 8], [-2, 5, 5, 10, 0xcc7a52, 7], [17, 24, 5, 13, 0xe0ac45, 8],
+  [-13, -7, 18, 24, 0xcfa06a, 6.5]
 ];
+/* thin walls, doorways and windows: x0, x1, z0, z1, bottom, top */
+const WALLS = [
+  /* Long Doors */
+  [-9, -8, -16, -14, 0, 3.7], [-9, -8, -19, -16, 3, 3.7],
+  /* screens at the spawn exits, so nobody can see from one spawn to the other */
+  [-24, -23, -1, 5, 0, 3.7], [23, 24, 2, 5, 0, 3.7],
+  /* A: the window and door from mid, the back-door wall, a low wall to hide behind */
+  [8, 11, -10, -9, 0, 1.1], [8, 11, -10, -9, 2.15, 3.4], [11, 14, -10, -9, 3, 3.4], [14, 17, -10, -9, 0, 3.4],
+  [19, 20, -24, -15, 0, 3.4], [6, 7, -19, -15, 0, 1.1],
+  /* Darwaza in mid */
+  [-10, -9, -5, 0, 0, 3.7], [-10, -9, 3, 5, 0, 3.7], [-10, -9, 0, 3, 3, 3.7],
+  /* B: arch on the west, door and window on the north, door on the east */
+  [2, 3, 10, 17, 0, 3.4], [2, 3, 20, 24, 0, 3.4], [2, 3, 17, 20, 3, 3.4],
+  [3, 9, 10, 11, 0, 3.4], [9, 12, 10, 11, 3, 3.4], [12, 13, 10, 11, 0, 3.4], [13, 16, 10, 11, 0, 1.1], [13, 16, 10, 11, 2.15, 3.4], [16, 17, 10, 11, 0, 3.4],
+  [16, 17, 11, 14, 0, 3.4], [16, 17, 17, 24, 0, 3.4], [16, 17, 14, 17, 3, 3.4],
+  /* the bend in the bazaar, and cover near the depot */
+  [-4, -3, 16, 24, 0, 3.4], [6, 7, 18, 21, 0, 1.1]
+];
+/* raised spots reached by stairs: platform, stair run and the parapet pieces */
+const PERCHES = [
+  { deck: [13, 19, -24, -21], stairs: [10, -24, -22], rail: [[13, 15, -21.3, -21], [17, 19, -21.3, -21]] },
+  { deck: [12, 16, 21, 24], stairs: [9, 22, 24], rail: [[12, 13.2, 21, 21.3], [14.8, 16, 21, 21.3]] }
+];
+const DECK_H = 1.92, STEPS = 6;
 const pumps = [], dumpsters = [], puddles = [], steamSpots = [];
 
 function paintedDecal(w, h, x, y, z, ry, draw) {
@@ -723,6 +766,24 @@ function trashBags(x, z, n) {
     world.ball(bx, r * 1.7, bz, r * 0.3, c, 0.7, 1.2, 0.7);
   }
 }
+const cowSpots = [];
+/* a resting street cow; ry turns it, and it blocks the way like any prop */
+function cow(x, z, ry, coat, patch) {
+  const c = Math.cos(ry), s = Math.sin(ry);
+  const box = (dx, y, dz, w, h, d, col) => world.box(x + dx * c + dz * s, y, z - dx * s + dz * c, w, h, d, col, ry);
+  box(0, 0.98, 0, 1.6, 0.72, 0.72, coat);
+  box(-0.3, 1.12, 0, 0.55, 0.47, 0.74, patch); box(0.42, 0.86, 0, 0.36, 0.34, 0.74, patch);
+  box(0.42, 1.42, 0, 0.42, 0.24, 0.4, coat);                       /* hump */
+  for (const dx of [-0.6, 0.6]) for (const dz of [-0.24, 0.24]) { box(dx, 0.36, dz, 0.18, 0.64, 0.18, coat); box(dx, 0.06, dz, 0.2, 0.12, 0.2, 0x3a3029); }
+  box(0.96, 1.24, 0, 0.42, 0.42, 0.4, coat);                       /* neck and head */
+  box(1.26, 1.38, 0, 0.42, 0.42, 0.44, coat); box(1.52, 1.27, 0, 0.18, 0.22, 0.34, 0xe0a89a);
+  for (const dz of [-0.23, 0.23]) { box(1.22, 1.68, dz * 0.8, 0.09, 0.24, 0.09, 0xd9c9a3); box(1.14, 1.5, dz * 1.45, 0.16, 0.1, 0.22, patch); box(1.48, 1.45, dz * 0.72, 0.03, 0.07, 0.07, 0x17130f); }
+  box(1.0, 0.98, 0, 0.14, 0.14, 0.46, 0xf29111);                   /* marigold garland */
+  box(-0.86, 0.92, 0, 0.08, 0.72, 0.08, coat); box(-0.86, 0.52, 0, 0.13, 0.2, 0.13, patch);
+  const hx = Math.abs(c) * 0.95 + Math.abs(s) * 0.4, hz = Math.abs(s) * 0.95 + Math.abs(c) * 0.4;
+  solid(x - hx, x + hx, z - hz, z + hz, 1.5);
+  cowSpots.push([x, z]);
+}
 function addPump(x, z) {
   world.cyl(x, 0.06, z, 0.8, 0.85, 0.12, 0xa9a49a, 12);
   world.cyl(x, 0.6, z, 0.12, 0.15, 1.1, 0x2866c7, 8);
@@ -771,45 +832,106 @@ function banner(a, b) { /* washing and festival cloth strung across a lane */
   }
 }
 
+function wall([x0, x1, z0, z1, y0, y1]) {
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0, low = y1 < 1.5;
+  world.box(cx, (y0 + y1) / 2, cz, w, y1 - y0, d, low ? 0xa9583f : y0 > 0 ? 0xc4875a : 0xd3a46c);
+  world.box(cx, y1 - 0.06, cz, w + 0.14, 0.12, d + 0.14, 0xefe0bf);
+  if (y0 === 0) world.box(cx, 0.16, cz, w + 0.08, 0.32, d + 0.08, 0x8a6a52);
+  solid(x0, x1, z0, z1, y1, { y0 });
+}
+function perch({ deck: [x0, x1, z0, z1], stairs: [sx, s0, s1], rail }) {
+  world.box((x0 + x1) / 2, DECK_H / 2, (z0 + z1) / 2, x1 - x0, DECK_H, z1 - z0, 0xb9a988);
+  world.box((x0 + x1) / 2, DECK_H - 0.04, (z0 + z1) / 2, x1 - x0 + 0.04, 0.08, z1 - z0 + 0.04, 0x8d7a5c);
+  solid(x0, x1, z0, z1, DECK_H);
+  for (let i = 0; i < STEPS; i++) {
+    const h = DECK_H / STEPS * (i + 1), x = sx + i * 0.5;
+    world.box(x + 0.25, h / 2, (s0 + s1) / 2, 0.5, h, s1 - s0, i % 2 ? 0xa59a8a : 0x938877);
+    solid(x, x + 0.5, s0, s1, h);
+  }
+  for (const [a, b, c, d] of rail) {
+    world.box((a + b) / 2, DECK_H + 0.27, (c + d) / 2, b - a, 0.54, d - c, 0x2f6658);
+    solid(a, b, c, d, DECK_H + 0.54, { y0: DECK_H });
+  }
+}
+function peepal(x, z) {
+  world.box(x, 0.45, z, 4, 0.9, 4, 0xb9ad98);
+  world.box(x, 0.86, z, 4.14, 0.1, 4.14, 0xf29111);
+  solid(x - 2, x + 2, z - 2, z + 2, 0.9);
+  world.cyl(x, 2.9, z, 0.95, 1.25, 4.2, 0x6b4a2f, 11);
+  for (let i = 0; i < 9; i++) world.cyl(x + Math.cos(i * 0.7) * 1.1, 2.6, z + Math.sin(i * 0.7) * 1.1, 0.09, 0.14, 3.6, 0x5a3d27, 5);
+  solid(x - 1.2, x + 1.2, z - 1.2, z + 1.2, 5);
+  for (let i = 0; i < 26; i++) world.ball(x + rr(-2.4, 2.4), rr(5.0, 7.0), z + rr(-2.4, 2.4), rr(0.7, 1.3), pick([0x3f7d3a, 0x4f9444, 0x356b33]), 1, 0.8, 1);
+  for (let i = 0; i < 8; i++) world.box(x + rr(-0.4, 0.4), 1.6 + i * 0.12, z + rr(-0.4, 0.4), 0.06, 0.4, 0.06, pick([0xd8553a, 0xe8b13b]));
+}
+/* a painted goods truck, the biggest cover in mid */
+function truck(x0, x1, z0, z1) {
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, d = z1 - z0, len = x1 - x0;
+  world.box(cx - 0.7, 1.5, cz, len - 1.5, 1.8, d, 0x1f6fb2);
+  world.box(cx - 0.7, 2.34, cz, len - 1.4, 0.14, d + 0.06, 0xf2b134);
+  world.box(x1 - 0.65, 1.35, cz, 1.3, 1.9, d, 0xd8432f);
+  world.box(x1 + 0.01, 1.75, cz, 0.05, 0.6, d - 0.35, 0x9fd8f0);
+  for (let i = 0; i < 7; i++) for (const s of [-1, 1]) world.box(x0 + 0.35 + i * 0.5, 1.2, cz + s * (d / 2 + 0.02), 0.3, 0.3, 0.02, pick([0xf2b134, 0xed553b, 0x7ed957, 0xfff0cf]), 0, 0, 0.78);
+  for (const x of [x0 + 0.8, x1 - 0.8]) for (const s of [-1, 1]) world.cyl(x, 0.48, cz + s * (d / 2 - 0.1), 0.48, 0.48, 0.28, 0x24262c, 12, Math.PI / 2);
+  board(2.6, 0.55, cx - 0.7, 1.85, z1 + 0.04, 0, { text: 'HORN OK PLEASE', bg: '#f2b134', fg: '#7a1436' });
+  board(2.6, 0.55, cx - 0.7, 1.85, z0 - 0.04, Math.PI, { text: 'बुरी नज़र वाले', bg: '#f2b134', fg: '#7a1436' });
+  solid(x0, x1, z0, z1, 2.4);
+}
+function kiosk(x0, x1, z0, z1, text = 'पान भंडार') {
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  world.box(cx, 1.2, cz, x1 - x0, 2.4, z1 - z0, 0x2f8f6a);
+  world.box(cx, 2.55, cz, x1 - x0 + 0.5, 0.16, z1 - z0 + 0.5, 0xd8553a);
+  board(1.8, 0.5, cx, 1.9, z1 + 0.04, 0, { text, bg: '#a5262f', fg: '#fff0cf' });
+  solid(x0, x1, z0, z1, 2.6);
+}
 function buildMap() {
-  for (let x = -40; x < 40; x += 2) for (let z = -32; z < 32; z += 2) {
-    _c.setHex(Math.abs(z) < 3 || Math.abs(Math.abs(z) - 15.5) < 3 ? 0x8d857c : 0xa59683).offsetHSL(0, 0, rr(-0.028, 0.028));
+  for (let x = -44; x < 44; x += 2) for (let z = -36; z < 36; z += 2) {
+    _c.setHex(Math.abs(z) < 5 || Math.abs(Math.abs(z) - 19) < 3 ? 0x8d857c : 0xa59683).offsetHSL(0, 0, rr(-0.028, 0.028));
     ground.box(x + 1, -0.1, z + 1, 2, 0.2, 2, _c.getHex());
   }
-  for (let i = 0; i < 600; i++) ground.box(rr(-27, 27), 0.002, rr(-19.5, 19.5), rr(0.1, 0.5), 0.012, rr(0.08, 0.35), pick([0x6f665c, 0xb8a78c, 0x7d7266, 0xcbb894]), rr(0, 3));
+  for (let i = 0; i < 850; i++) ground.box(rr(-31, 31), 0.002, rr(-23.5, 23.5), rr(0.1, 0.5), 0.012, rr(0.08, 0.35), pick([0x6f665c, 0xb8a78c, 0x7d7266, 0xcbb894]), rr(0, 3));
   /* the nalli down the middle */
-  ground.box(0, 0.008, 0, 36, 0.016, 0.7, 0x2c2a22);
-  for (let x = -16; x <= 16; x += 4) ground.box(x, 0.025, 0, 1.2, 0.04, 0.85, 0x77736a);
-  for (const s of [-1, 1]) { ground.box(0, 0.03, s * 0.45, 36, 0.06, 0.16, 0xb9ad98); ground.box(0, 0.03, s * 19.3, 55, 0.06, 0.9, 0xb9ad98); }
+  for (const s of [-1, 1]) {
+    ground.box(s * 12.5, 0.008, 0, 19, 0.016, 0.7, 0x2c2a22);
+    for (const e of [-1, 1]) ground.box(s * 12.5, 0.03, e * 0.45, 19, 0.06, 0.16, 0xb9ad98);
+    for (let x = 5; x <= 20; x += 5) ground.box(s * x, 0.045, 0, 1.2, 0.04, 0.85, 0x77736a);
+    ground.box(0, 0.03, s * 23.3, 63, 0.06, 0.9, 0xb9ad98);
+  }
 
   BLOCKS.forEach(building);
+  WALLS.forEach(wall);
+  PERCHES.forEach(perch);
   /* perimeter */
-  for (let x = -24; x <= 24; x += 8) for (const s of [-1, 1]) {
+  for (let x = -28; x <= 28; x += 8) for (const s of [-1, 1]) {
     const h = rr(6, 9);
-    world.box(x, h / 2, s * 21.5, 7.9, h, 3, pick([0xd9a13b, 0xc96f4a, 0xd8b56a, 0xb8735a, 0xcfa06a]));
-    facade(x, s * 20, s > 0 ? Math.PI : 0, 7.9, h);
+    world.box(x, h / 2, s * 25.5, 7.9, h, 3, pick([0xd9a13b, 0xc96f4a, 0xd8b56a, 0xb8735a, 0xcfa06a]));
+    facade(x, s * 24, s > 0 ? Math.PI : 0, 7.9, h);
   }
-  for (let z = -15; z <= 15; z += 10) for (const s of [-1, 1]) {
+  for (let z = -19.2; z <= 19.3; z += 9.6) for (const s of [-1, 1]) {
     const h = rr(6, 9);
-    world.box(s * 29.5, h / 2, z, 3, h, 9.9, pick([0xd9a13b, 0xc96f4a, 0xd8b56a, 0xb8735a]));
-    facade(s * 28, z, s > 0 ? -Math.PI / 2 : Math.PI / 2, 9.9, h);
+    world.box(s * 33.5, h / 2, z, 3, h, 9.5, pick([0xd9a13b, 0xc96f4a, 0xd8b56a, 0xb8735a]));
+    facade(s * 32, z, s > 0 ? -Math.PI / 2 : Math.PI / 2, 9.5, h);
   }
-  solid(-34, 34, -26, -20, 12); solid(-34, 34, 20, 26, 12); solid(-34, -28, -20, 20, 12); solid(28, 34, -20, 20, 12);
+  solid(-38, 38, -30, -24, 12); solid(-38, 38, 24, 30, 12); solid(-38, -32, -24, 24, 12); solid(32, 38, -24, 24, 12);
 
-  stencil(12.5, 2.2, -11.14, Math.PI, 'A', 'SITE →');
-  stencil(19.14, 2.2, -7.5, Math.PI / 2, 'A', 'SITE ↑');
-  stencil(7.5, 2.2, 11.14, 0, 'B', 'SITE →');
-  stencil(-14, 2.2, -3.86, 0, 'A', 'SITE →');
-  stencil(-6, 2.2, 3.86, Math.PI, 'B', 'SITE →');
-  board(5.5, 1.3, -3, 2.3, -3.85, 0, { text: 'यहाँ कचरा न फेंके', sub: 'YAHAN KACHRA NA PHENKE', bg: '#fbf3df', fg: '#b3123f', edge: '#0f9d8a' });
-  board(4.6, 1.1, 7.5, 2.3, 3.85, Math.PI, { text: 'स्वच्छ मोहल्ला', sub: 'SWACHH MOHALLA, WARD 7', bg: '#fbf3df', fg: '#173a63', edge: '#0f9d8a' });
-  board(5, 1.2, 27.85, 3.0, 0, -Math.PI / 2, { text: 'सफ़ाई डिपो', sub: 'CLEANER DEPOT', bg: '#173a63', fg: '#ffd35c' });
-  board(5, 1.2, -27.85, 3.0, 0, Math.PI / 2, { text: 'मोहल्ला गेट', sub: 'HORN OK PLEASE', bg: '#7a1436', fg: '#ffd35c' });
+  /* arrows so a new player can find the sites */
+  stencil(-24.15, 2.2, -10, -Math.PI / 2, 'A', '← SITE');
+  stencil(-24.15, 2.2, 10, -Math.PI / 2, 'B', 'SITE →');
+  stencil(24.15, 2.2, -8.5, Math.PI / 2, 'A', 'SITE →');
+  stencil(24.15, 2.2, 9, Math.PI / 2, 'B', '← SITE');
+  stencil(-5, 2.2, -4.85, 0, 'A', 'SITE →');
+  stencil(-9.5, 2.2, 4.85, Math.PI, 'B', '← SITE');
+  stencil(15.5, 2.3, -8.85, 0, 'A', '← SITE');
+  stencil(6, 2.3, 9.85, Math.PI, 'B', '← SITE');
+  stencil(-15.85, 2.2, -11, Math.PI / 2, 'A', 'SITE →');
+  board(5, 1.2, 2.5, 2.3, -4.85, 0, { text: 'यहाँ कचरा न फेंके', sub: 'YAHAN KACHRA NA PHENKE', bg: '#fbf3df', fg: '#b3123f', edge: '#0f9d8a' });
+  board(4.6, 1.1, 1.5, 2.3, 4.85, Math.PI, { text: 'स्वच्छ मोहल्ला', sub: 'SWACHH MOHALLA, WARD 7', bg: '#fbf3df', fg: '#173a63', edge: '#0f9d8a' });
+  board(5, 1.2, 31.85, 3.0, 0, -Math.PI / 2, { text: 'सफ़ाई डिपो', sub: 'CLEANER DEPOT', bg: '#173a63', fg: '#ffd35c' });
+  board(5, 1.2, -31.85, 3.0, 0, Math.PI / 2, { text: 'मोहल्ला गेट', sub: 'HORN OK PLEASE', bg: '#7a1436', fg: '#ffd35c' });
 
   /* A site: the chai corner.  B site: the market alley. */
-  chaiCart(14.2, -18.6);
-  crateStack(6, -18.8, 2, 0xf08a1f); crateStack(7, -18.9, 1, 0x4f9a35); barrel(15.5, -12, 0x2866c7); crateStack(8.5, -12, 2);
-  crateStack(12.5, 18.8, 1, 0xd9261c); crateStack(11.5, 18.9, 2, 0x5b2a86); crateStack(5, 18.8, 1, 0x4f9a35); barrel(13.5, 12, 0x1f8a55); crateStack(5.5, 12, 2);
+  chaiCart(3.2, -22.8);
+  crateStack(13, -14, 2, 0xf08a1f); crateStack(14, -14, 1, 0x4f9a35); barrel(16.5, -11.5, 0x2866c7); barrel(8.5, -13.5, 0xc7463a); crateStack(17.5, -17.5, 2);
+  crateStack(6, 13.5, 2, 0xd9261c); crateStack(13.5, 14.5, 1, 0x5b2a86); barrel(14.5, 13.8, 0x1f8a55); crateStack(5, 22.5, 2, 0x4f9a35);
   for (const k of ['A', 'B']) {
     const s = SITES[k];
     paintedDecal(5, 5, s.x, 0.03, s.z, 0, (g, W, H) => {
@@ -817,23 +939,33 @@ function buildMap() {
       g.fillStyle = 'rgba(255,208,70,.6)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = H * 0.55 + 'px ' + F_DISPLAY; g.fillText(k, W / 2, H / 2);
     }).rotation.set(-Math.PI / 2, 0, 0);
   }
-  auto(-9, 16, -1.35); auto(-7, -15, 1.75); auto(-15.5, 13.5, 0.3); auto(16, 1.9, 1.5);
-  barrel(-19, 2.6, 0x2866c7); barrel(3.5, -2.7, 0x2866c7); crateStack(-6.5, 2.8, 2, 0xf08a1f); crateStack(9, -2.8, 1, 0x4f9a35);
-  crateStack(-1, 9, 2); barrel(15, 6, 0xc7463a); crateStack(-12, -6.5, 2); crateStack(4, -7, 1, 0xd9261c);
-  trashBags(-19, -3, 3); trashBags(19, 12, 3); trashBags(-13, 3.2, 2); trashBags(3, -18.6, 3); trashBags(-2.6, 18.8, 3);
-  addPump(22, -9); addPump(22, 9); addPump(1, -13); addPump(-1, 13);
-  addDumpster(-25, -10); addDumpster(-25, 10); addDumpster(-13, -18.8); addDumpster(-13, 18.8);
-  for (const [x, z, r] of [[-15, -1.8, 1.1], [7, 1.9, 1.3], [-6, -13, 1], [2, 15, 1.2], [21, -4, 1], [16, -15, 1.1], [-22, 6, 0.9]]) addPuddle(x, z, r);
+  peepal(0, 0);
+  truck(10, 15, 1, 3);
+  kiosk(17, 19, -5, -1);
+  kiosk(2, 4, -18, -15, 'ठंडा पानी');
 
-  for (let x = -22; x <= 22; x += 11) {
-    for (let k = 0; k < 4; k++) wire([x + rr(-2, 2), rr(5.5, 7.5), -20], [x + rr(-4, 4), rr(5.5, 7.5), 20], rr(0.4, 1.2), 20);
+  /* cover along the routes */
+  auto(-18, 2.6, 1.5); auto(-5, -15.6, 1.9); auto(-19.5, 20, 0.3); auto(9, 7, 1.35); auto(21.5, -19, 0.2);
+  crateStack(-6, -3.8, 2); crateStack(5.5, 3.6, 2, 0xf08a1f); barrel(-14, 3.8, 0x2866c7); barrel(21, 1.5, 0x2866c7);
+  crateStack(-20, -18, 2); barrel(-3.5, -23, 0x1f8a55); crateStack(-2.5, -23, 1, 0xd9261c);
+  crateStack(-15, 22.8, 1, 0x4f9a35); barrel(-2, 13, 0xc7463a); crateStack(20, 16, 2); barrel(22, 21, 0x2866c7);
+  crateStack(26, -9, 2); crateStack(26, 9, 2); crateStack(-26, -7, 2); crateStack(-26, 7, 2);
+
+  cow(-7, 3.4, 0.25, 0xf3efe4, 0x8a5a36); cow(22, -3, 3.0, 0xc99a6b, 0x6d4426); cow(-20.5, -22, 1.9, 0xf3efe4, 0x2b2622); cow(20.5, 21.5, -2.6, 0xe9e2d2, 0xb0805a);
+  trashBags(-23, -18, 3); trashBags(23, 14, 3); trashBags(-16.5, 13, 2); trashBags(8, -23, 3); trashBags(-5, 23, 3);
+  addPump(27, -12); addPump(27, 12); addPump(-1.5, -12); addPump(0, 13);
+  addDumpster(-30, -12); addDumpster(-30, 12); addDumpster(-15, -23); addDumpster(-15.5, 17.5);
+  for (const [x, z, r] of [[-20, -1.8, 1.1], [7, 1.9, 1.3], [-6, -21, 1], [-9, 15, 1.2], [21, -14, 1], [15, -18, 1.1], [-27, 17, 0.9], [20, 3, 1]]) addPuddle(x, z, r);
+
+  for (let x = -26; x <= 26; x += 13) {
+    for (let k = 0; k < 4; k++) wire([x + rr(-2, 2), rr(7.5, 9), -24], [x + rr(-4, 4), rr(7.5, 9), 24], rr(0.4, 1.0), 20);
   }
-  for (const [x, z] of [[-22, -12], [22, -13], [-22, 13], [22, 13], [-10, 0.0]]) {
+  for (const [x, z] of [[-26, -16], [26, -17], [-26, 16], [26, 17], [-20.5, 4.4]]) {
     world.cyl(x, 3.6, z, 0.11, 0.15, 7.2, 0x8a8378, 7); world.box(x, 6.9, z, 1.1, 0.1, 0.1, 0x4c453d); world.box(x, 5.8, z, 0.35, 0.5, 0.25, 0x8b939a);
     solid(x - 0.16, x + 0.16, z - 0.16, z + 0.16, 7);
   }
-  banner([-12, 5.2, -4], [-12, 5.2, 4]); banner([-2, 5.4, -4], [-2, 5.4, 4]); banner([13, 5.2, -4], [13, 5.2, 4]);
-  banner([4, 5, -20], [4, 5, -11]); banner([-6, 5, 11], [-6, 5, 20]); banner([20, 5.5, -4], [28, 5.5, -4]);
+  banner([-16, 5.2, -5], [-16, 5.2, 5]); banner([-4, 5.6, -5], [-4, 5.6, 5]); banner([20, 5.2, -5], [20, 5.2, 5]);
+  banner([0, 5, -24], [0, 5, -14]); banner([-10, 5, 12], [-10, 5, 18]); banner([24, 5.5, -5], [32, 5.5, -5]);
 
   const sky = new T.SphereGeometry(190, 20, 14).toNonIndexed(), pos = sky.attributes.position, cols = [];
   const lo = new T.Color(0xf7ddb6), mid = new T.Color(0xc4e0ee), hi = new T.Color(0x67a6dd);
@@ -877,7 +1009,7 @@ function castRay(o, d, max) {
     const x = o.x + d.x * h, y = o.y + d.y * h, z = o.z + d.z * h, e = 0.004;
     n[0] = Math.abs(x - b.x0) < e ? -1 : Math.abs(x - b.x1) < e ? 1 : 0;
     n[2] = !n[0] && Math.abs(z - b.z0) < e ? -1 : !n[0] && Math.abs(z - b.z1) < e ? 1 : 0;
-    n[1] = !n[0] && !n[2] ? 1 : 0;
+    n[1] = !n[0] && !n[2] ? (Math.abs(y - b.y0) < e && b.y0 > 0 ? -1 : 1) : 0;
   }
   return { t, x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t, n, hit: t < max };
 }
@@ -1139,18 +1271,40 @@ const Sound = {
     }
     if (k === 0) { this.tone('sine', 146.8, 146.8, 1.8, 0.11, t, this.calm); this.tone('sine', 220, 220, 1.8, 0.06, t, this.calm); }
     if (k === 6 || k === 11) this.pluck([293.66, 349.23, 392, 440, 523.25][(bar + k) % 5], 0.16, t, this.calm);
-    if (this.intensity) {
-      /* storm: teentaal, sitar taans and dhol */
-      const taal = ['dha', 'dhin', 'dhin', 'dha', 'dha', 'dhin', 'dhin', 'dha', 'dha', 'tin', 'tin', 'na', 'na', 'dhin', 'dhin', 'dha'];
-      this[taal[k]](t, k % 4 === 0 ? 1 : 0.7, this.storm);
-      if (k % 4 === 0 || k === 6 || k === 14) { this.tone('sine', 140, 48, 0.2, 0.8, t, this.storm); this.noiseHit('lowpass', 700, 1, 0.06, 0.4, t, this.storm); }
-      if (this.hurry) this.noiseHit('bandpass', 2000, 1.2, 0.05, 0.22, t, this.storm);
-      const R = [293.66, 311.13, 369.99, 392, 440, 466.16, 554.37, 587.33, 622.25, 739.99];
-      const taans = [[7, 6, 5, 4, 3, 2, 1, 0], [0, 2, 3, 4, 2, 3, 4, 7], [4, 5, 7, 8, 7, 5, 4, 3], [9, 8, 7, 5, 4, 2, 1, 0]];
-      const note = R[taans[bar % 4][k % 8]];
-      if (bar % 2 === 0 || k < 8 || this.hurry) this.pluck(note, 0.3, t, this.storm);
-      if (k % 8 === 0) this.tone('sawtooth', note / 2, note / 2 * 1.01, 0.55, 0.05, t, this.storm);
-    }
+    if (this.intensity) this.action(s, t);
+  },
+  /* action music: dhol, nagada rolls, manjira and a shehnai line (original tune) */
+  action(s, t) {
+    const k = s % 16, bar = Math.floor(s / 16), out = this.storm, fill = bar % 4 === 3 && k >= 8;
+    const step = 60 / (this.hurry ? 172 : 152) / 4;
+    /* dhol: deep left hand, cracking right hand with a swing */
+    if ([0, 3, 8, 10, 11].includes(k)) { this.tone('sine', 150, 52, 0.22, 0.95, t, out); this.noiseHit('lowpass', 500, 1, 0.07, 0.45, t, out); }
+    if ([2, 4, 6, 7, 12, 14, 15].includes(k)) { const at = t + (k % 2 ? 0 : step * 0.16); this.noiseHit('bandpass', 1700, 2.5, 0.06, k === 4 || k === 12 ? 0.6 : 0.36, at, out); this.tone('triangle', 330, 250, 0.07, 0.3, at, out); }
+    this.noiseHit('highpass', 7000, 1, 0.03, k % 2 ? 0.07 : 0.13, t, out);
+    if (k % 4 === 2) { this.tone('sine', 2637, 2637, 0.12, 0.07, t, out); this.tone('sine', 3951, 3951, 0.09, 0.04, t, out); }
+    if (fill) for (const h of [0, 0.5]) this.noiseHit('bandpass', 900, 1.5, 0.05, 0.12 + (k - 8) * 0.05, t + h * step, out);
+    if (this.hurry && k % 4 === 0) this.tone('square', 880, 880, 0.05, 0.08, t, out);
+    /* driving bass on the root */
+    if (k % 2 === 0) { const f = [73.4, 73.4, 77.8, 65.4][bar % 4] * (k === 6 || k === 14 ? 2 : 1); this.tone('sawtooth', f, f, step * 1.7, 0.16, t, out); }
+    /* shehnai: [step, note, length in steps] */
+    const R = [293.66, 311.13, 369.99, 392, 440, 466.16, 523.25, 587.33, 622.25, 739.99];
+    const lines = [
+      [[0, 4, 3], [3, 5, 1], [4, 4, 2], [6, 2, 2], [8, 3, 3], [11, 4, 5]],
+      [[0, 7, 2], [2, 8, 2], [4, 7, 2], [6, 5, 2], [8, 4, 6], [14, 2, 2]],
+      [[0, 4, 1], [1, 5, 1], [2, 7, 4], [6, 8, 2], [8, 9, 3], [11, 8, 1], [12, 7, 4]],
+      [[0, 5, 2], [2, 4, 2], [4, 3, 2], [6, 2, 2], [8, 1, 3], [11, 2, 1], [12, 0, 4]]
+    ];
+    for (const [at, n, len] of lines[bar % 4]) if (at === k) this.reed(R[n], len * step, t);
+  },
+  reed(f, dur, t) {
+    const c = this.ctx, o = c.createOscillator(), lfo = c.createOscillator(), depth = c.createGain(), bp = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.94, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.05);
+    lfo.frequency.value = 6.5; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(f * 0.018, t + Math.min(dur, 0.25));
+    lfo.connect(depth); depth.connect(o.frequency);
+    bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 1.3;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.3, t + 0.025); g.gain.setValueAtTime(0.26, t + dur * 0.85); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(bp); bp.connect(g); g.connect(this.storm);
+    o.start(t); lfo.start(t); o.stop(t + dur + 0.02); lfo.stop(t + dur + 0.02);
   },
   tick() {
     const c = this.ctx;
@@ -1159,9 +1313,14 @@ const Sound = {
     if (this.nextT < now - 0.1) this.nextT = now + 0.05;
     while (this.nextT < now + 0.16) {
       this.playStep(this.step, this.nextT);
-      const bpm = this.intensity ? (this.hurry ? 176 : 148) : 82;
+      const bpm = this.intensity ? (this.hurry ? 172 : 152) : 82;
       this.nextT += 60 / bpm / (this.intensity ? 4 : 4);
       this.step++;
+    }
+    if (now > (this.nextMoo || 0)) {
+      this.nextMoo = now + 4 + Math.random() * 7;
+      const me = G.actors[listener.local];
+      if (me && G.phase !== 'menu' && cowSpots.length) { const [x, z] = cowSpots[(Math.random() * cowSpots.length) | 0]; this.play('moo', clamp(1 - Math.hypot(x - me.x, z - me.z) / 30, 0, 1)); }
     }
     if (now > this.nextHorn) {
       this.nextHorn = now + 6 + Math.random() * 10;
@@ -1184,6 +1343,7 @@ const Sound = {
     const T_ = (ty, a, b, d, v, at) => this.tone(ty, a, b, d, v * vol, at || t);
     const N = (ty, f, q, d, v, f1) => this.noiseHit(ty, f, q, d, v * vol, t, null, f1);
     switch (name) {
+      case 'moo': { T_('sawtooth', 150, 118, 0.9, 0.13); T_('sine', 225, 170, 0.85, 0.18); break; }
       case 'splat': N('lowpass', 900, 1, 0.2, 0.6, 150); T_('sine', 130, 50, 0.16, 0.4); break;
       case 'spit': N('bandpass', 1800, 2, 0.08, 0.4, 600); break;
       case 'blast': N('lowpass', 2500, 1, 0.25, 0.7, 200); T_('square', 110, 50, 0.14, 0.2); break;
@@ -1518,7 +1678,7 @@ function newLitter(k, x, z) {
   if (litter.size < MAX_LITTER && !insideSolid(x, 0.1, z)) fx('l+', G.nextId++, k, +x.toFixed(2), +z.toFixed(2), +(Math.random() * 6.28).toFixed(2));
 }
 function freeSpot() {
-  for (let i = 0; i < 80; i++) { const x = -18 + Math.random() * 36, z = -19 + Math.random() * 38; if (!blockedAt(x, z, 0.9, 0.3)) return [x, z]; }
+  for (let i = 0; i < 80; i++) { const x = -23 + Math.random() * 46, z = -23 + Math.random() * 46; if (!blockedAt(x, z, 0.9, 0.3)) return [x, z]; }
   return [0, 0];
 }
 function seedDirt() {
@@ -1526,7 +1686,8 @@ function seedDirt() {
   for (let i = 0; i < 6; i++) { const [x, z] = freeSpot(); for (let k = 0; k < 4; k++) newLitter((Math.random() * 5) | 0, x + Math.random() * 1.6 - 0.8, z + Math.random() * 1.6 - 0.8); }
 }
 function blockedAt(x, z, r, y = 0.3) {
-  for (const b of colliders) if (x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1 && y < b.y1) return b;
+  /* overhead things (lintels, window tops) don't block the floor */
+  for (const b of colliders) if (x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1 && y < b.y1 && b.y0 < y + 1.4) return b;
   return null;
 }
 
@@ -1929,7 +2090,7 @@ function moveActor(a, m, dt) {
 }
 
 /* ---------- navigation grid ---------- */
-const NW = 56, NH = 40;
+const NW = MAP.x1 - MAP.x0, NH = MAP.z1 - MAP.z0;
 let navGrid = null;
 const cellX = x => clamp(Math.floor(x - MAP.x0), 0, NW - 1), cellZ = z => clamp(Math.floor(z - MAP.z0), 0, NH - 1);
 function buildNav() {
@@ -2026,7 +2187,7 @@ const Bots = {
   cleaner(a, br, m, foe, fd, dt) {
     const b = G.bomb;
     /* bots take a while to work out which site it is before they rotate */
-    if (b.state === 'planted' && br.wait === null) br.wait = 16 + Math.random() * 6;
+    if (b.state === 'planted' && br.wait === null) br.wait = 10 + Math.random() * 5;
     if (b.state === 'planted') br.wait -= dt;
     if (b.state === 'planted' && br.wait <= 0 && G.clean >= DEFUSE_MIN) {
       const mate = G.actors.find(t => t !== a && isCleaner(t));
@@ -2049,6 +2210,8 @@ const Bots = {
       this.walk(a, br, m, p.x, p.z, 1.5, dt, true); this.look(a, a.x + m.x * 3, 1.4, a.z + m.z * 3, dt);
       return;
     }
+    const hold = AI.holdSite(a);
+    if (hold) { if (this.walk(a, br, m, hold.x + 2, hold.z, 2.5, dt, true)) this.look(a, hold.x, 1.4, hold.z, dt, 2); else this.look(a, a.x + m.x * 3, 1.4, a.z + m.z * 3, dt); return; }
     br.think -= dt;
     let t = br.task;
     if (t && (t.splat ? !splats.has(t.splat.id) : !litter.has(t.l.id))) t = br.task = null;
@@ -2057,7 +2220,7 @@ const Bots = {
       const mate = this.brain[G.actors.find(o => o !== a && isCleaner(o)).i].task;
       let best = -1e9; t = null;
       const rate = (x, z, value) => value - Math.hypot(x - a.x, z - a.z) * 0.5 - (mate && Math.hypot(mate.x - x, mate.z - z) < 5 ? 8 : 0);
-      for (const s of splats.values()) { if (s.y > 2.6) continue; const v = rate(s.x, s.z, s.w * s.rem * 1.1); if (v > best) { best = v; t = { splat: s, x: s.x, y: s.y, z: s.z }; } }
+      for (const s of splats.values()) { if (s.y > 2.6 || s.ny > 0.9 && s.y > 1) continue; const v = rate(s.x, s.z, s.w * s.rem * 1.1); if (v > best) { best = v; t = { splat: s, x: s.x, y: s.y, z: s.z }; } }
       const piles = [...litter.values()];
       for (let i = 0; i < piles.length; i += 2) {
         const l = piles[i]; let n = 0;
@@ -2067,7 +2230,7 @@ const Bots = {
       }
       br.task = t;
     }
-    if (!t) { this.walk(a, br, m, 10, a.i % 2 ? 12 : -12, 3, dt, false); return; }
+    if (!t) { const s = SITES[a.i % 2 ? 'B' : 'A']; this.walk(a, br, m, s.x, s.z, 3, dt, false); return; }
     const reach = t.splat ? 4.5 : 3.6;
     const tx = t.splat ? t.x + t.splat.nx * 0.2 : t.x, tz = t.splat ? t.z + t.splat.nz * 0.2 : t.z;
     const near = Math.hypot(t.x - a.x, t.z - a.z) < reach && clearLine(a.x, eyeOf(a), a.z, tx, t.y + 0.25, tz);
@@ -2171,7 +2334,7 @@ const HIT_WORDS = {
 };
 const HIT_RANK = { stun: 3, blur: 2, slow: 1 };
 const HUD = {
-  splashT: 0, splashRank: 0, by: {}, gatePrev: null,
+  fightUntil: 0, splashT: 0, splashRank: 0, by: {}, gatePrev: null,
   splash(title, sub, color, rank, kind) {
     if (this.splashT > 0.7 && rank < this.splashRank) return;
     const el = $('splash');
@@ -2182,6 +2345,7 @@ const HUD = {
   },
   hit(victim, attacker, kind) {
     const w = HIT_WORDS[kind], v = G.actors[victim], a = G.actors[attacker];
+    if (victim === listener.local || attacker === listener.local) this.fightUntil = performance.now() + 7000;
     if (victim === listener.local) {
       this.by[kind] = a.name;
       const paan = isCleaner(v);
@@ -2229,6 +2393,17 @@ const HUD = {
   say(t, s = 2.2) { this.msg = t; this.msgT = s; },
   banner(title, sub, secs = 2.2) { $('bannerTitle').textContent = title; $('bannerSub').textContent = sub || ''; $('banner').classList.add('on'); this.bannerT = secs; },
   glow() { const g = $('glow'); g.classList.remove('on'); void g.offsetWidth; g.classList.add('on'); },
+  coach() {
+    const el = $('aicoach');
+    if (!AI.on || AI.got < 1 || G.phase === 'menu' || G.phase === 'over') { if (!el.hidden) el.hidden = true; return; }
+    el.hidden = false;
+    const w = Math.round(AI.win * 100), p = AI.pick(), pl = G.bomb.state === 'planted';
+    this.set('aiHead', 'AI COACH · OpenVINO on ' + AI.device);
+    this.set('aiWin', 'Cleaners win this round: ' + w + '%');
+    $('aiBar').style.width = w + '%';
+    this.set('aiSite', (pl ? 'Device is at ' : 'Dirtiers likely go to ') + SITES[p.site].name + (pl ? '' : ' (' + p.site + ') ' + Math.round(p.conf * 100) + '%'));
+    this.set('aiMs', Math.round(AI.ms) + ' ms · ' + AI.got + ' predictions');
+  },
   update(dt) {
     const me = G.actors[listener.local], cl = isCleaner(me), ct = cleanerTeam();
     const planted = G.bomb.state === 'planted';
@@ -2312,6 +2487,8 @@ const HUD = {
     if (this.splashT <= 0) $('splash').classList.remove('on');
     if (me.stun <= 0 && me.blur <= 0 && me.slow <= 0) this.by = {};
     if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) $('banner').classList.remove('on'); }
+    this.set('where', calloutAt(me.x, me.z));
+    this.coach();
     const show = !!keys.Tab || G.phase === 'post';
     $('leader').hidden = !show;
     this.mapT -= dt;
@@ -2331,12 +2508,17 @@ const HUD = {
     }
   },
   drawMap(me) {
-    const g = mapCtx, W = mapCanvas.width, H = mapCanvas.height, S = W / 58;
+    const g = mapCtx, W = mapCanvas.width, H = mapCanvas.height, S = W / (MAP.x1 - MAP.x0 + 2);
     const X = x => W / 2 + x * S, Z = z => H / 2 + z * S;
+    const rect = ([x0, x1, z0, z1]) => g.fillRect(X(x0), Z(z0), (x1 - x0) * S, (z1 - z0) * S);
     g.fillStyle = '#0d1726'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#34475f'; g.fillRect(X(MAP.x0), Z(MAP.z0), 56 * S, 40 * S);
-    g.fillStyle = '#0d1726';
-    for (const b of BLOCKS) g.fillRect(X(b[0]), Z(b[2]), (b[1] - b[0]) * S, (b[3] - b[2]) * S);
+    g.fillStyle = '#34475f'; rect([MAP.x0, MAP.x1, MAP.z0, MAP.z1]);
+    g.fillStyle = '#0d1726'; BLOCKS.forEach(rect);
+    g.fillStyle = '#6b7f9c'; for (const p of PERCHES) { rect(p.deck); rect([p.stairs[0], p.stairs[0] + 3, p.stairs[1], p.stairs[2]]); }
+    /* walls dark, low walls and windows faint, so doorways read as gaps */
+    for (const w of WALLS) if (w[4] === 0) { g.fillStyle = w[5] < 1.5 ? '#8193ad' : '#0d1726'; rect(w); }
+    g.fillStyle = '#4f9444'; g.beginPath(); g.arc(X(0), Z(0), 2 * S, 0, 6.3); g.fill();
+    g.fillStyle = '#0d1726'; rect([10, 15, 1, 3]); rect([17, 19, -5, -1]); rect([2, 4, -18, -15]); rect([-1.2, 1.2, -1.2, 1.2]);
     /* dirty hotspots */
     g.fillStyle = 'rgba(214,132,44,.75)';
     for (const s of splats.values()) { g.beginPath(); g.arc(X(s.x), Z(s.z), Math.max(2, s.size * S * 0.45 * s.rem), 0, 6.3); g.fill(); }
@@ -2351,7 +2533,7 @@ const HUD = {
       g.fillStyle = '#ffd046'; g.font = '800 26px ' + F_BODY; g.fillText(k, X(s.x), Z(s.z));
     }
     g.fillStyle = '#fff'; g.font = '700 16px ' + F_BODY;
-    g.fillText('Chai Corner', X(8), Z(-9.3)); g.fillText('Market Alley', X(9), Z(9.3)); g.fillText('Nalli Mid', X(-7), Z(1.6)); g.fillText('Auto Stand', X(-10), Z(17.6));
+    g.fillText('Long A', X(-16), Z(-19)); g.fillText('Mid', X(-15), Z(0)); g.fillText('Bazaar', X(-11), Z(15)); g.fillText('Short A', X(0), Z(-8)); g.fillText('Short B', X(-4), Z(8));
     const b = G.bomb;
     if (b.state === 'planted') { g.fillStyle = performance.now() % 500 < 250 ? '#ff3b30' : '#ffd046'; g.beginPath(); g.arc(X(b.x), Z(b.z), 8, 0, 6.3); g.fill(); }
     for (const a of G.actors) {
@@ -2360,6 +2542,61 @@ const HUD = {
       g.fillStyle = a === me ? '#fff' : isCleaner(a) ? '#5cc2ff' : '#ff9c43';
       g.beginPath(); g.moveTo(0, -11); g.lineTo(7, 7); g.lineTo(0, 3); g.lineTo(-7, 7); g.closePath(); g.fill(); g.restore();
     }
+  }
+};
+
+/* ---------- AI Coach: a small neural network run by Intel OpenVINO on the player's own PC ----------
+   The game sends 11 numbers about the match to a local Python server (server.py, ws://127.0.0.1:8000/infer).
+   The server runs model.xml with OpenVINO (NPU first, otherwise AUTO) and sends back
+   [chance Cleaners win this round, chance the Dirtiers go for site B]. Without the server the game plays as before. */
+const AI = {
+  URL: 'ws://127.0.0.1:8000/infer',
+  ws: null, on: false, device: '', win: 0.5, siteB: 0.5, ms: 0, sent: 0, got: 0,
+  hist: [], acc: 0, retry: 3, pending: false, t0: 0, guard: -1,
+  features() {
+    const b = G.bomb, pl = b.state === 'planted', car = b.state === 'carried' ? G.actors[b.carrier] : null;
+    let near = 0;
+    if (pl) { near = 1e9; for (const a of G.actors) if (isCleaner(a)) near = Math.min(near, Math.hypot(a.x - b.x, a.z - b.z)); }
+    const trend = G.clean - (this.hist.length ? this.hist[0] : G.clean);
+    const r = v => Math.round(v * 1000) / 1000;
+    return [G.clean / 100, G.t / ROUND_T, pl ? 1 : 0, pl ? b.fuse / FUSE_T : 0, pl ? b.prog : 0, pl ? Math.min(near, 60) / 60 : 0,
+      plantOpen() ? 1 : 0, clamp(trend / 20, -1, 1), car ? Math.hypot(car.x - SITES.A.x, car.z - SITES.A.z) / 60 : 0,
+      car ? Math.hypot(car.x - SITES.B.x, car.z - SITES.B.z) / 60 : 0, pl && b.site === 'B' ? 1 : 0].map(r);
+  },
+  /* the guess the coach shows: which site, how sure */
+  pick() { const siteB = G.bomb.state === 'planted' ? G.bomb.site === 'B' : this.siteB >= 0.5; return { site: siteB ? 'B' : 'A', conf: siteB ? this.siteB : 1 - this.siteB }; },
+  connect() {
+    if (this.ws || typeof WebSocket === 'undefined') return;
+    try {
+      const ws = this.ws = new WebSocket(this.URL);
+      ws.onopen = () => { this.on = true; this.fails = 0; this.pending = false; };
+      ws.onmessage = e => {
+        try {
+          const d = JSON.parse(e.data); this.device = d.device; this.win = clamp(d.output[0], 0, 1); this.siteB = clamp(d.output[1], 0, 1);
+          this.ms = performance.now() - this.t0; this.got++; this.pending = false;
+        } catch (err) { /* ignore a bad reply */ }
+      };
+      ws.onclose = ws.onerror = () => { if (this.ws === ws) { this.ws = null; this.on = false; this.fails = Math.min((this.fails || 0) + 1, 5); this.retry = 5 * this.fails * this.fails; } };
+    } catch (err) { this.ws = null; this.retry = 10; }
+  },
+  tick(dt) {
+    this.acc += dt;
+    if (this.acc < 1) return;
+    this.acc = 0;
+    this.hist.push(G.clean); if (this.hist.length > 10) this.hist.shift();
+    if (!this.ws) { this.retry -= 1; if (this.retry <= 0 && window.__AI_OFF !== true) this.connect(); return; }
+    if (this.on && G.phase === 'live' && !this.pending && this.ws.readyState === 1) {
+      this.pending = true; this.t0 = performance.now(); this.sent++;
+      this.ws.send(JSON.stringify({ input: this.features() }));
+    }
+  },
+  /* AI-driven bot Cleaners: the one nearer the predicted site goes and holds it before the plant */
+  holdSite(a) {
+    if (!this.on || G.bomb.state === 'planted' || G.t > ROUND_T - 40 || this.got < 2) return null;
+    const p = this.pick(); if (p.conf < 0.68) return null;
+    const mates = G.actors.filter(t => isCleaner(t) && t.ctl === 'bot'), s = SITES[p.site];
+    const best = mates.reduce((q, r) => Math.hypot(r.x - s.x, r.z - s.z) < Math.hypot(q.x - s.x, q.z - s.z) ? r : q, mates[0]);
+    return best === a ? s : null;
   }
 };
 
@@ -2853,7 +3090,7 @@ function updateWorld(dt, time) {
   Sound.level(Sound.rain, live && G.actors.some(a => a.cloud > 0) ? 0.3 : 0);
   Sound.level(Sound.sizzle, steamSpots.some(([x, , z]) => Math.hypot(x - me.x, z - me.z) < 6) ? 0.035 : 0);
   const planted = G.bomb.state === 'planted';
-  Sound.setIntensity(G.phase === 'live' && (planted || G.t < ROUND_T - PLANT_T + 30), G.phase === 'live' && (planted ? G.bomb.fuse < 15 : G.t < 15));
+  Sound.setIntensity(G.phase === 'live' && (planted || G.t < ROUND_T - PLANT_T + 30 || performance.now() < HUD.fightUntil), G.phase === 'live' && (planted ? G.bomb.fuse < 15 : G.t < 15));
 }
 function updateView(dt, time) {
   const me = G.actors[listener.local], cl = isCleaner(me);
@@ -2916,6 +3153,7 @@ function step(dt) {
   updateWorld(dt, performance.now() / 1000);
   updateView(dt, performance.now() / 1000);
   if (!$('buy').hidden) drawBuy();
+  AI.tick(dt);
   HUD.update(dt);
 }
 function render() {
@@ -2969,7 +3207,7 @@ if (document.fonts && document.fonts.load) {
   Promise.all([document.fonts.load('40px "Yatra One"', s), document.fonts.load('800 40px "Baloo 2"', s)]).then(() => signs.forEach(r => r())).catch(() => {});
 }
 requestAnimationFrame(frame);
-window.__ss = { G, Main, Net, Input, Look, splats, litter, colliders, camera, renderer, step, render, stepSim, moveActor, Bots, apply, cleanliness, startMatch, HUD, listener, isCleaner, updateWorld, updateView, pickWep, smokes };
+window.__ss = { findPath, clearLine, blockedAt, colliders, scene, SITES, SPAWN, MAP, Sound, cowSpots, G, Main, Net, Input, Look, splats, litter, camera, renderer, step, render, stepSim, moveActor, Bots, apply, cleanliness, startMatch, HUD, listener, isCleaner, updateWorld, updateView, pickWep, smokes, AI };
 
 })();
 </script>
