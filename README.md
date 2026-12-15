@@ -74,4 +74,4 @@ One player creates a room and shares the 4-digit code. Friends enter it to join.
 
 ## Credits
 
-Built by Peace with Claude (Anthropic) as a social impact game for cleanliness awareness.
+Built by Aman And Arnav with Claude (Anthropic) , Gemini and Chatgpt for images, as a social impact game for cleanliness awareness.
